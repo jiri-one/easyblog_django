@@ -15,7 +15,7 @@ class PostAdmin(admin.ModelAdmin):
             if name not in form.base_fields:
                 continue
             if obj is not None and obj.edit_as_html:
-                # Trix would rebuild the original HTML as soon as it opens it.
+                # Trix rewrites hand-authored HTML on opening.
                 form.base_fields[name].widget = AdminTextareaWidget(attrs={"rows": 30})
             else:
                 form.base_fields[name].widget.template_name = "admin/widgets/post_content.html"

@@ -37,7 +37,7 @@
 <b>Tagy:</b>
 <div class="topics">
 {{ all_tags|safe }}
-</div><!-- .topics-->
+</div>
 <br>
 <div class="search_form">
 <b>Vyhledávání:</b>
@@ -45,7 +45,7 @@
 {% csrf_token %}
 <input type="text" id="vyhledavani" name="search"><br>
 <input type="submit" value="Vyhledat">
-</form></div><!-- .search_form-->
+</form></div>
 <br>
 <div class="nav-other">
 	<b>Zajímavé odkazy:</b>
@@ -57,13 +57,13 @@
 	</div>
 </div>
 
-</div><!-- .menu-->
+</div>
 </nav>
 <main>
 <div id="middle">
 {% block content %}{% endblock %}
-</div><!-- #middle-->
-<div class="footer-other"> <!-- this links are here second time, because they are down in responsive view -->
+</div>
+<div class="footer-other"> <!-- Mobile hides the sidebar, so these links appear below the article. -->
 	<br><b>Zajímavé odkazy:</b>
 	<div class="other-links">
 	<a href="https://codeberg.org/jiri.one" target="_blank">Mé GIT repozitáře</a>

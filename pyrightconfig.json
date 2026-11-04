@@ -9,10 +9,9 @@
     "src/utils",
     "src/jiri_one/management"
   ],
-  // Focus on type checking, let Ruff handle style
   "reportMissingImports": true,
-  "reportUnusedImport": false, // Let Ruff handle this
-  "reportUnusedVariable": true, // Keep this for type safety
+  "reportUnusedImport": false, // Ruff reports unused imports.
+  "reportUnusedVariable": true,
   "reportUnnecessaryTypeIgnoreComment": true,
   "reportGeneralTypeIssues": true,
   "reportOptionalMemberAccess": true,

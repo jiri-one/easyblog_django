@@ -1,6 +1,4 @@
 import pytest
-
-# internal imports
 from test_views import create_post
 
 

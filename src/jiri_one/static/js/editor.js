@@ -1,10 +1,7 @@
 // The blog's version of django-prose's editor.js (2.1.0, MIT, withlogicco/django-prose).
-// Files dropped into the editor are uploaded the same way, but an upload the server refuses
-// (too big, signed out...) no longer stays in the post as a picture that never arrives:
-// prose's script only handles a 201 answer, and Trix leaves a pending attachment out of the
-// saved post without a word. Files over the server's limit are refused before uploading.
+// Trix silently omits pending attachments from saved posts.
 (function () {
-  const MAX_BYTES = 30 * 1024 * 1024; // jiri_one.pictures.UPLOAD_MAX_BYTES
+  const MAX_BYTES = 30 * 1024 * 1024; // Match the server's UPLOAD_MAX_BYTES limit.
 
   function fail(attachment, message) {
     attachment.remove();
@@ -32,7 +29,7 @@
       try {
         message = JSON.parse(xhr.response).error || message;
       } catch (error) {
-        // not JSON, e.g. the login page after the session ran out
+        // Expired sessions can return HTML login pages.
       }
       fail(attachment, message);
     });

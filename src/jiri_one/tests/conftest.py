@@ -9,10 +9,9 @@ def s15(x):
 
 @pytest.fixture
 def cmyk_profile():
-    """A tiny ICC profile for CMYK in which cyan prints red, so a picture converted without it
-    stays cyan: white paper, cyan as L*a*b* 54/81/70, every other ink black."""
+    """Mapping cyan to red makes ignored ICC profiles detectable."""
     clut = b""
-    for corner in range(16):  # C, M, Y, K at 0 or 100 %, C changing slowest
+    for corner in range(16):  # ICC requires K to vary fastest and C slowest.
         clut += bytes((255, 128, 128) if corner == 0 else (138, 209, 198) if corner == 8 else (0, 128, 128))
     same = bytes(range(256))
     a2b0 = b"mft1" + bytes(4) + bytes((4, 3, 2, 0)) + b"".join(s15(v) for v in (1, 0, 0, 0, 1, 0, 0, 0, 1))

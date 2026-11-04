@@ -1,8 +1,4 @@
-// Colour themes: the original colours, high contrast white ("light") and high contrast
-// black ("dark"); the switch goes through them in this order. Loaded in <head>, so the
-// theme is set before the page is drawn. The choice is stored in localStorage under
-// "theme", the key the Django admin uses too, so the site and its admin share it; the
-// original colours are stored as the admin's "auto" (the admin then follows the system).
+// Runs in <head> to avoid a theme flash; "theme" and "auto" match Django admin.
 (function () {
     var themes = ["auto", "light", "dark"];
     var root = document.documentElement;
@@ -10,7 +6,7 @@
     try {
         stored = localStorage.getItem("theme");
     } catch (error) {
-        // storage blocked: the original colours
+        // Storage may be blocked even when localStorage exists.
     }
     root.dataset.theme = themes.indexOf(stored) >= 0 ? stored : "auto";
 
@@ -22,7 +18,7 @@
                 try {
                     localStorage.setItem("theme", theme);
                 } catch (error) {
-                    // the theme still changes for this page
+                    // Blocked storage must not prevent switching themes.
                 }
             });
         });

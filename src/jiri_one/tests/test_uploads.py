@@ -16,7 +16,6 @@ def media_root(settings, tmp_path):
 
 
 def phone_photo(size=(4000, 3000)):
-    """A JPEG as a phone takes it: lying on its side (EXIF orientation 6), with a GPS position."""
     exif = Image.Exif()
     exif[0x0112] = 6
     exif[0x8825] = {1: "N", 2: (50.0, 20.0, 5.0), 3: "E", 4: (12.0, 44.0, 46.0)}
@@ -35,7 +34,6 @@ def stored(media_root, response):
 
 @pytest.mark.django_db
 def test_anonymous_upload_is_refused(client, media_root):
-    """The editor's upload is for the admin only, not for anyone with a CSRF token."""
     response = post_file(client)
     assert response.status_code == 302
     assert response["Location"].startswith("/admin/login/")
@@ -57,10 +55,10 @@ def test_photo_is_upright_smaller_and_without_gps(admin_client, media_root):
     assert response.status_code == 201
     assert response.json()["url"].endswith(".jpg")
     with Image.open(io.BytesIO(stored(media_root, response))) as im:
-        assert im.size == (1920, 2560)  # turned upright, at most 2560 px
+        assert im.size == (1920, 2560)
         exif = im.getexif()
-        assert not exif.get_ifd(0x8825)  # no GPS
-        assert exif.get(0x0112, 1) == 1  # nothing left to turn
+        assert not exif.get_ifd(0x8825)
+        assert exif.get(0x0112, 1) == 1
 
 
 @pytest.mark.django_db
@@ -77,7 +75,6 @@ def test_png_is_turned_upright_too(admin_client, media_root):
 
 @pytest.mark.django_db
 def test_mpo_photo_loses_its_gps_too(admin_client, media_root):
-    """A multi-picture JPEG (MPO), as some phones take them."""
     exif = Image.Exif()
     exif[0x8825] = {1: "N", 2: (50.0, 20.0, 5.0), 3: "E", 4: (12.0, 44.0, 46.0)}
     out = io.BytesIO()
@@ -100,10 +97,9 @@ def test_png_loses_xmp_without_exif_too(admin_client, media_root):
 
 @pytest.mark.django_db
 def test_only_the_first_picture_of_a_jpeg_is_kept(admin_client, media_root):
-    """An MPO with something only in its second picture, and a JPEG with a photo appended (as
-    in some motion photos)."""
+    """Appended images can retain GPS metadata."""
     second = Image.new("RGB", (400, 300), "red")
-    second.info["comment"] = b"GPS 50N 12E"  # Pillow writes it into the second picture
+    second.info["comment"] = b"GPS 50N 12E"
     mpo = io.BytesIO()
     Image.new("RGB", (400, 300), "teal").save(mpo, "MPO", save_all=True, append_images=[second])
     plain = io.BytesIO()
@@ -123,7 +119,7 @@ def test_jpeg_comment_goes_too(admin_client, media_root):
     in_header = out.getvalue()
     out = io.BytesIO()
     Image.new("RGB", (400, 300), "teal").save(out, "JPEG", progressive=True)
-    # after the scans, where Pillow does not look for metadata
+    # Pillow's metadata reader stops before this location.
     at_end = out.getvalue()[:-2] + b"\xff\xfe" + (len(comment) + 2).to_bytes(2, "big") + comment + b"\xff\xd9"
     for data in (in_header, at_end):
         assert b"Vltavou" not in stored(media_root, post_file(admin_client, "photo.jpg", data, "image/jpeg"))
@@ -132,12 +128,12 @@ def test_jpeg_comment_goes_too(admin_client, media_root):
 @pytest.mark.django_db
 def test_picture_that_cannot_be_cleaned_is_refused(admin_client, media_root, monkeypatch):
     photo = phone_photo((1600, 1200))
-    cut = photo[: len(photo) // 3]  # the header with the GPS position reads, the picture does not
-    before_scan = photo[: photo.index(b"\xff\xda")]  # too little for Pillow to tell it is a JPEG
+    cut = photo[: len(photo) // 3]  # A readable header must not bypass the metadata check.
+    before_scan = photo[: photo.index(b"\xff\xda")]
     for data in (cut, before_scan):
         response = post_file(admin_client, "IMG_1234.JPG", data, "image/jpeg")
         assert response.status_code == 400 and "nenahrál" in response.json()["error"]
-    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1000)  # a 200 MP photo, for Pillow
+    monkeypatch.setattr(Image, "MAX_IMAGE_PIXELS", 1000)  # Exercise the pixel limit without allocating a huge image.
     response = post_file(admin_client, "IMG_1234.JPG", photo, "image/jpeg")
     assert response.status_code == 400 and "nenahrál" in response.json()["error"]
     assert not [path for path in media_root.rglob("*") if path.is_file()]
@@ -149,11 +145,11 @@ def test_cmyk_photo_keeps_its_colours(admin_client, media_root, cmyk_profile):
     Image.new("CMYK", (40, 30), (255, 0, 0, 0)).save(out, "JPEG", icc_profile=cmyk_profile)
     response = post_file(admin_client, "cover.jpg", out.getvalue(), "image/jpeg")
     with Image.open(io.BytesIO(stored(media_root, response))) as im:
-        assert im.mode == "RGB" and not im.info.get("icc_profile")  # sRGB
+        assert im.mode == "RGB" and not im.info.get("icc_profile")
         pixel = im.getpixel((20, 15))
         assert isinstance(pixel, tuple)
         r, g, b = pixel
-        assert r > 200 and g < 60 and b < 60  # red as the profile says, not cyan
+        assert r > 200 and g < 60 and b < 60
 
 
 @pytest.mark.django_db

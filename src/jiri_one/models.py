@@ -8,7 +8,7 @@ from jiri_one.fields import PostContentField
 
 
 def get_next_post_id():
-    # after the highest one, not the count: posts can be deleted
+    # Deleted posts leave gaps in the IDs.
     return (Post.objects.aggregate(Max("id"))["id__max"] or 0) + 1
 
 
@@ -17,7 +17,7 @@ class Post(models.Model):
         super().__init__(*args, **kwargs)
         self.html_tags = ""
 
-    # the migrations reference the id default as Post.get_next_id
+    # Migrations still reference Post.get_next_id.
     get_next_id = staticmethod(get_next_post_id)
 
     id = models.IntegerField(
@@ -37,8 +37,7 @@ class Post(models.Model):
     )
     content_cze = PostContentField("Post content CZE")
     content_eng = PostContentField("Post content ENG", blank=True, null=True, default=None)
-    # The editor (Trix) rebuilds HTML it did not write as soon as it opens it: paragraphs,
-    # pictures floating beside the text, videos. Posts from before it are edited as HTML.
+    # Trix rewrites hand-authored HTML on opening.
     edit_as_html = models.BooleanField(
         "Edit as HTML",
         default=False,
@@ -61,7 +60,7 @@ class Post(models.Model):
     pub_time = models.DateTimeField(
         "Fist release time", editable=False, default=timezone.now
     )
-    # for pub_time I can use auto_now_add , but it is not working for import, where is another time
+    # auto_now_add would overwrite supplied publication dates.
     mod_time = models.DateTimeField("Last modification time", auto_now=True)
     author = models.ForeignKey("Author", on_delete=models.PROTECT)
     tags = models.ManyToManyField("Tag")

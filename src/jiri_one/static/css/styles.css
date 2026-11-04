@@ -1,6 +1,4 @@
-/* Three themes: the original colours, and plain black on white ("light") or white
-   on black ("dark") with high contrast, for a black-and-white monitor; js/theme.js
-   switches them. */
+/* Monochrome themes preserve contrast on black-and-white displays. */
 :root {
   color-scheme: light;
   --fg: #000000;
@@ -58,10 +56,10 @@ html[data-theme="dark"] {
   --input-border: #ffffff;
 }
 
-/* the bars have the page colour there, so lines set them apart */
+/* Borders distinguish bars from the matching page background. */
 html:is([data-theme="light"], [data-theme="dark"]) header { border-bottom: 2px solid var(--line); }
 html:is([data-theme="light"], [data-theme="dark"]) footer { border-top: 2px solid var(--line); }
-/* transparent pictures in posts (black lines) stay readable */
+/* Black details in transparent images need a light background. */
 html[data-theme="dark"] #middle img { background-color: #ffffff; }
 
 body {
@@ -104,13 +102,11 @@ dl {
 dt {
   float: left;
   width: 50%;
-  /* adjust the width; make sure the total of both is 100% */
   border-bottom: 1px solid var(--line);
 }
 dd {
   float: left;
   width: 50%;
-  /* adjust the width; make sure the total of both is 100% */
   border-bottom: 1px solid var(--line);
 }
 
@@ -151,7 +147,7 @@ footer {
   background-color: var(--bar-bg);
   color: var(--bar-fg);
 }
-/* the colourful theme's hover accent is the bar's own background */
+/* The default hover accent matches the footer background. */
 footer a:link, footer a:visited, footer a:hover { color: inherit; }
 
 h1 {
@@ -192,14 +188,12 @@ a:hover { color: var(--accent); }
   border-bottom: 1px solid var(--line);
 }
 
-/* the flags grow and shrink with the title; 0.6em of the 44px title is their own 20pt */
 .img_flag {
   height: 0.6em;
   width: auto;
   margin-left: 5px;
 }
 
-/* the flags and the title never wrap apart */
 .title {
   white-space: nowrap;
 }
@@ -216,15 +210,12 @@ a:hover { color: var(--accent); }
   text-align: right;
 }
 
-/* pictures and videos in posts shrink with a narrow column instead of sticking out of
-   the page, and keep their proportions */
 #middle img, #middle video {
   max-width: 100%;
   height: auto;
 }
 
-/* pictures from the editor (Trix): centred like in the editor, and several dropped in at once
-   share a row the same way (three, or two of two and four) */
+/* Keep galleries consistent with Trix's editor layout. */
 #middle figure.attachment {
   margin: 10px 0;
   text-align: center;
@@ -265,8 +256,7 @@ body {
   border: 2px solid var(--line);
 }
 
-/* the title with the colour switch next to it, the flags centred below them: with the
-   flags beside the title and the switch in the corner it did not fit on a phone */
+/* Flags need their own row to fit narrow screens. */
 header {
   display: flex;
   flex-wrap: wrap;
@@ -278,19 +268,16 @@ header {
   font-size: min(8vw, 2em);
 }
 
-/* the parts of the title and the flags become items of the header's rows */
 .title {
   display: contents;
 }
 
-/* "header" wins over the .theme-toggle rules further down */
 header .theme-toggle {
   position: static;
   order: 1;
   margin-left: 10px;
 }
 
-/* ends the first row */
 header::after {
   content: "";
   flex-basis: 100%;
@@ -313,7 +300,6 @@ header::after {
   margin: 0;
 }
 
-/* pictures of a row one under another */
 #middle .attachment-gallery > .attachment {
   flex-basis: 100%;
   max-width: 100%;
@@ -406,8 +392,6 @@ header::after {
     top: 20px;
   }
 }
-/* colour switch in the top right corner of the page: a sun on a rectangle in the
-   colours of the current theme, a rainbow for the original ones */
 .theme-toggle {
   position: absolute;
   top: 10px;
@@ -430,7 +414,7 @@ header::after {
   margin: auto;
 }
 
-/* a black edge keeps the white sun readable on every colour of the rainbow */
+/* The white sun needs contrast against every rainbow colour. */
 .theme-toggle .sun-edge { stroke: #000000; stroke-width: 4.5; }
 
 html[data-theme="light"] .theme-toggle { background: #ffffff; color: #000000; }

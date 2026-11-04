@@ -12,10 +12,9 @@ class Command(BaseCommand):
     europe_prague = ZoneInfo("Europe/Prague")
 
     def update_django_from_rethinkdb(self, options):
-        # create RethinkDB connection and settings
         rdb_ip = options["rdb_ip"]
         rdb_port = options["rdb_port"]
-        db_name = "blog_jirione"  # hardcoded, because on all machines it is this name
+        db_name = "blog_jirione"
         r = RethinkDB()
         conn = r.connect(rdb_ip, rdb_port, db=db_name)
 
@@ -28,7 +27,6 @@ class Command(BaseCommand):
             dict_row["pub_time"] = datetime.strptime(
                 post["when"], "%Y-%m-%d %H:%M:%S"
             ).astimezone(self.europe_prague)
-            # dict_row["mod_time"] = ...
             dict_row["author"], _ = Author.objects.get_or_create(
                 nick="Jiří",
                 defaults={"nick": "Jiří", "first_name": "Jiří", "last_name": "Němec"},
@@ -71,4 +69,3 @@ class Command(BaseCommand):
         except OperationalError as e:
             self.stdout.write(self.style.ERROR("Unable to connect to Django DB!"))
             raise CommandError(e)
-        # NOTE: it will be nice to handle more exceptions in the future

@@ -3,11 +3,10 @@ services:
   db:
     image: postgres
     restart: always
-    # set shared memory limit when using docker compose
     shm_size: 128mb
     hostname: easyblog_django
     ports:
-      - "5432:5432"  # HostPort:ContainerPort
+      - "5432:5432"
     environment:
       POSTGRES_PASSWORD: ${DB_PASS}
       POSTGRES_USER: ${DB_USER}

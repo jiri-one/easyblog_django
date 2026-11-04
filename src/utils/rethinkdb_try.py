@@ -1,6 +1,5 @@
 from rethinkdb import RethinkDB
 
-# RethinkDB settings
 db_name = "blog_jirione"
 r = RethinkDB()
 rethinkdb_ip = "localhost"

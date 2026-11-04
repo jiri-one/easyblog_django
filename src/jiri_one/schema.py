@@ -10,19 +10,15 @@ from django.utils import timezone
 from graphene_django import DjangoObjectType
 from graphql import GraphQLError
 
-# internal imports
 from jiri_one.models import Comment, Post, Tag
 
 logger = getLogger("jiri_one")
 POSTS_ON_PAGE = settings.POSTS_ON_PAGE
 
-# helper functions
-
 get_offset = lambda page: (page - 1) * POSTS_ON_PAGE
 
 
 def get_client_ip(info) -> str:
-    """Extract client IP from GraphQL request info"""
     request = info.context
     if request and hasattr(request, "META"):
         x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
@@ -35,15 +31,13 @@ def get_client_ip(info) -> str:
 
 
 def check_comment_rate_limit(ip_address: str) -> None:
-    """Check if IP has exceeded comment creation rate limit"""
     cache_key = f"comment_rate_{ip_address}"
     requests = cache.get(cache_key, 1)
 
-    if requests > 12:  # max 12 comments per hour
+    if requests > 12:
         logger.warning(f"Comment rate limit exceeded for IP {ip_address}")
         raise GraphQLError("Too many comments. Please try again in an hour.")
 
-    # Increment counter with 1 hour expiry
     cache.set(cache_key, requests + 1, 3600)
 
 
@@ -55,7 +49,6 @@ def get_expected_signature(
     nick: str,
     timestamp: str | int,
 ):
-    # Verify signature (prevent tampering)
     return hmac.new(
         api_secret.encode(),
         f"{post_id!r}{title!r}{content!r}{nick!r}{timestamp!r}".encode(),
@@ -70,7 +63,6 @@ class PostType(DjangoObjectType):
         model = Post
         fields = ("id", "pub_time", "title_cze", "content_cze", "url_cze", "tags")
 
-    # Custom resolver for count field
     def resolve_comments_count(post_instance, info):
         return post_instance.comments.count()  # type: ignore
 
@@ -142,16 +134,13 @@ class Query(graphene.ObjectType):
         if page < 1:
             logger.info("Someone tried to put bad page number")
             page = 1
-        # Fetch all Tag objects for the provided tag_urls
         tags = Tag.objects.filter(url_cze__in=tag_urls)
 
-        # Log missing tags
         found_tag_urls = {tag.url_cze for tag in tags}
         for tag_url in tag_urls:
             if tag_url not in found_tag_urls:
                 logger.error(f"Tag with URL {tag_url} does not exist.")
 
-        # Filter posts by the fetched tags
         offset = get_offset(page)
         return (
             Post.objects.prefetch_related("tags")
@@ -194,12 +183,10 @@ class CreateComment(graphene.Mutation):
         title = graphene.String(required=True)
         content = graphene.String(required=True)
         nick = graphene.String(required=True)
-        # API authentication
         api_key = graphene.String(required=True)
         timestamp = graphene.String(required=True)
         signature = graphene.String(required=True)
 
-    # The response of the mutation
     comment = graphene.Field(lambda: CommentType)
     success = graphene.Boolean()
     message = graphene.String()
@@ -207,16 +194,15 @@ class CreateComment(graphene.Mutation):
     def mutate(
         self, info, post_id, title, content, nick, api_key, timestamp, signature
     ):
-        # Verify API key
         if api_key != settings.FLUTTER_API_KEY:
             logger.warning(f"Invalid API key from IP {get_client_ip(info)}")
             raise GraphQLError("Unauthorized access.")
 
-        # Verify timestamp (prevent replay attacks)
+        # Limit how long a captured signed request can be replayed.
         try:
             request_time = int(timestamp)
             current_time = int(timezone.now().timestamp())
-            if abs(current_time - request_time) > 300:  # 5 minutes tolerance
+            if abs(current_time - request_time) > 300:
                 raise GraphQLError("Request expired.")
         except ValueError as e:
             raise GraphQLError("Invalid timestamp.") from e
@@ -229,10 +215,8 @@ class CreateComment(graphene.Mutation):
             logger.warning(f"Invalid signature from IP {get_client_ip(info)}")
             raise GraphQLError("Invalid request signature.")
 
-        # Rate limiting per IP
         check_comment_rate_limit(get_client_ip(info))
 
-        # Validate inputs
         if not title.strip():
             raise GraphQLError("Title cannot be empty.")
         if len(title.strip()) > 200:

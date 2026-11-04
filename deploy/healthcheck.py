@@ -1,7 +1,4 @@
-"""Container healthcheck: GET / the way the reverse proxy forwards it.
-
-usage: python healthcheck.py <host name>
-"""
+"""Production redirects HTTP unless the proxy's HTTPS header is present."""
 
 import sys
 import urllib.request

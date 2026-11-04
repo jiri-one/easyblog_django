@@ -1,7 +1,5 @@
 name: Container image
 
-# After the tests pass on main, build the arm64 production image (deploy/Containerfile)
-# and push it to ghcr.io. The M1S picks it up with `podman auto-update`.
 on:
   workflow_run:
     workflows: ["Django Tests (PyTest)"]

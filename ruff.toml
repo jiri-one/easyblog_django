@@ -6,28 +6,26 @@ exclude = [
 ]
 
 [lint]
-# Enable comprehensive rule sets
 select = [
-    "E",   # pycodestyle errors
-    "W",   # pycodestyle warnings  
-    "F",   # pyflakes
-    "I",   # isort (import sorting)
-    "N",   # pep8-naming
-    "UP",  # pyupgrade
-    "B",   # flake8-bugbear
-    "C4",  # flake8-comprehensions
-    "PIE", # flake8-pie
-    "SIM", # flake8-simplify
+    "E",
+    "W",
+    "F",
+    "I",
+    "N",
+    "UP",
+    "B",
+    "C4",
+    "PIE",
+    "SIM",
 ]
 
 ignore = [
-    "E731",  # lambda assignment (keep your preference)
-    "E501",  # line too long (let editor handle this)
-    "C408",  # dict() calls with keyword arguments
-    "N805",  # disable first parameter to be self
+    "E731",
+    "E501",
+    "C408",
+    "N805",
 ]
 
-# Ruff handles formatting and imports
 [format]
 quote-style = "double"
 indent-style = "space"

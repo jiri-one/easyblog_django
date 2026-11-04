@@ -9,9 +9,7 @@ from prose.widgets import RichTextEditor
 
 from jiri_one.pictures import process_pictures
 
-# What the editor (Trix 2, through django-prose) writes. Unlike django-prose's own list this
-# keeps Trix's data-trix-* attributes and the sizes of pictures, which Trix needs to open a
-# post again the way it was saved.
+# Trix needs its attachment metadata and image sizes to reopen saved posts.
 TRIX_TAGS = {
     "a", "b", "blockquote", "br", "code", "del", "div", "em", "figcaption", "figure",
     "h1", "h2", "h3", "hr", "i", "img", "li", "ol", "p", "pre", "s", "span", "strong", "u", "ul",
@@ -24,9 +22,7 @@ TRIX_ATTRIBUTES = {
     "img": {"alt", "height", "src", "title", "width"},
     "span": {"class"},
 }
-# The JSON Trix keeps in data-trix-attachment and data-trix-attributes: only these keys pass.
-# Trix renders an attachment's "content" as HTML when it opens a post, so a post must never
-# bring its own; and the addresses are only http(s) or on the site.
+# Trix renders attachment "content" as HTML, bypassing the outer sanitizer.
 ATTACHMENT_KEYS = {
     "contentType": str, "filename": str, "filesize": int, "height": int, "href": "url",
     "previewable": bool, "url": "url", "width": int,
@@ -39,16 +35,15 @@ def safe_url(value):
         return False
     try:
         scheme = urllib.parse.urlsplit(value).scheme
-    except ValueError:  # e.g. "https://[", which is no address at all
+    except ValueError:
         return False
     return scheme in ("http", "https") if scheme else not value.startswith("//")
 
 
 def clean_json(value, allowed):
-    """The JSON object with only the allowed keys of the right type, in its own order."""
     try:
         data = json.loads(value)
-    except (ValueError, RecursionError):  # RecursionError: JSON nested too deep
+    except (ValueError, RecursionError):
         return None
     if not isinstance(data, dict):
         return None
@@ -79,7 +74,6 @@ def editor_attribute(tag, attribute, value):
 
 
 def clean_editor_html(html):
-    """The HTML without what the editor never writes: scripts, styles, event handlers..."""
     return nh3.clean(
         html,
         tags=TRIX_TAGS,
@@ -92,9 +86,7 @@ def clean_editor_html(html):
 
 
 class TrixEditor(RichTextEditor):
-    """django-prose's editor with Trix 2.1.19 from the blog's static files: prose loads 2.1.3
-    from unpkg, which has XSS bugs fixed in 2.1.4 to 2.1.18 (GitHub advisories of Trix). Its
-    script is the blog's version of prose's editor.js, which tells when an upload fails."""
+    """django-prose's default Trix version lacks security fixes."""
 
     class Media(RichTextEditor.Media):
         extend = False
@@ -103,13 +95,10 @@ class TrixEditor(RichTextEditor):
 
 
 class PostContentField(RichTextField):
-    """django-prose's field, with the cleaning above instead of its own, and pictures that get
-    previews when the post is saved (jiri_one.pictures). A post written as HTML
-    (Post.edit_as_html) is not cleaned at all: it is the author's own HTML, as on the old
-    server, with styles, videos and all."""
+    """Raw HTML posts may use styles and elements the editor would discard."""
 
     def formfield(self, **kwargs):
-        kwargs["widget"] = TrixEditor  # like prose's field, which puts in its own editor
+        kwargs["widget"] = TrixEditor  # RichTextField.formfield would replace this widget.
         return models.TextField.formfield(self, **kwargs)
 
     def pre_save(self, model_instance, add):

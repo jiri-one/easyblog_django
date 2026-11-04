@@ -25,7 +25,6 @@ def put_picture(path, size, colour="teal", kind="JPEG"):
 
 
 def editor_figure(path, size, caption=None):
-    """A picture dropped into the editor, as Trix 2 through django-prose writes it."""
     url = f"/files/{path}"
     data = (
         "{&quot;contentType&quot;:&quot;image/jpeg&quot;,&quot;filename&quot;:&quot;photo.jpg&quot;,"
@@ -52,14 +51,12 @@ def test_editor_picture_gets_a_preview(media_root):
     put_picture("prose/2026/10/13/a.jpg", (2400, 1800))
     html = "<div>Text</div>" + editor_figure("prose/2026/10/13/a.jpg", (2400, 1800))
     out = process_pictures(html)
-    # at most 480x400 in the post, the preview twice that, the link to the full picture
     assert '<img src="/files/nahledy/prose/2026/10/13/a.jpg-960x720.jpg" width="480" height="360">' in out
     assert '<a href="/files/prose/2026/10/13/a.jpg">' in out
     with Image.open(media_root / "nahledy/prose/2026/10/13/a.jpg-960x720.jpg") as preview:
         assert preview.size == (960, 720)
-    # Trix's own record of the attachment stays, so the editor opens it as before
+    # Trix needs the original URL when reopening an attachment.
     assert "&quot;url&quot;:&quot;/files/prose/2026/10/13/a.jpg&quot;" in out
-    # no file name and size under the picture
     assert "figcaption" not in out
 
 
@@ -103,16 +100,16 @@ def test_old_post_picture_without_a_link_gets_one(media_root):
 def test_left_alone(media_root):
     put_picture("small.jpg", (550, 341))
     html = (
-        '<p><img src="/files/small.jpg"/></p>'  # small, no size given
-        '<p><img src="https://example.com/x.jpg" width="100"/></p>'  # another site
-        '<p><img src="/files/missing.jpg" width="100"/></p>'  # no such file
+        '<p><img src="/files/small.jpg"/></p>'
+        '<p><img src="https://example.com/x.jpg" width="100"/></p>'
+        '<p><img src="/files/missing.jpg" width="100"/></p>'
     )
     assert process_pictures(html) == html
 
 
 def test_picture_that_does_not_decode_is_left_alone(media_root):
     data = put_picture("cut.jpg", (1600, 1200))
-    (media_root / "cut.jpg").write_bytes(data[: len(data) // 3])  # the header reads, the rest is gone
+    (media_root / "cut.jpg").write_bytes(data[: len(data) // 3])  # Keep the header readable to exercise pixel decoding.
     html = '<p><img src="/files/cut.jpg" width="320"/></p>'
     assert process_pictures(html) == html
 
@@ -124,7 +121,7 @@ def test_same_names_with_other_extensions_get_their_own_previews(media_root):
     assert "/files/nahledy/photo.jpg-640x480.jpg" in out and "/files/nahledy/photo.png-640x480.jpg" in out
     with Image.open(media_root / "nahledy/photo.png-640x480.jpg") as im:
         pixel = im.getpixel((10, 10))
-        assert isinstance(pixel, tuple) and pixel[2] > 200  # blue, not the red JPEG's preview
+        assert isinstance(pixel, tuple) and pixel[2] > 200
 
 
 def test_very_narrow_picture(media_root):
@@ -169,7 +166,7 @@ def test_cmyk_picture_keeps_its_colours_in_the_preview(media_root, cmyk_profile)
 
 def test_16_bit_grey_picture_keeps_its_tones_in_the_preview(media_root):
     out = io.BytesIO()
-    Image.new("I;16", (1600, 1200), 32768).save(out, "PNG")  # middle grey
+    Image.new("I;16", (1600, 1200), 32768).save(out, "PNG")
     default_storage.save("scan.png", ContentFile(out.getvalue()))
     assert "nahledy/scan.png-640x480.jpg" in process_pictures('<img src="/files/scan.png" width="320">')
     with Image.open(media_root / "nahledy/scan.png-640x480.jpg") as im:
@@ -185,7 +182,6 @@ def test_responsive_pictures_are_the_authors(media_root):
         '<img src="/files/big.jpg" srcset="/files/big.jpg 2x" width="320">'
     )
     assert process_pictures(html) == html
-    # after the </picture>, pictures get their previews again
     assert "nahledy/big.jpg-640x480.jpg" in process_pictures(html + '<img src="/files/big.jpg" width="320">')
 
 
@@ -193,7 +189,6 @@ def test_paths_out_of_the_media_are_left_alone(media_root):
     put_picture("big.jpg", (1600, 1200))
     html = (
         '<p><img src="/files/nahledy/../../x-200x100.jpg"></p>'
-        # a preview whose original is not there, in a link that leads out of MEDIA_ROOT
         '<p><a href="/files/../../etc/passwd"><img src="/files/nahledy/x-200x150.jpg" width="100"></a></p>'
     )
     assert process_pictures(html) == html
@@ -217,7 +212,7 @@ def test_sizes_that_are_no_numbers_or_hide_the_picture_are_the_authors(media_roo
         '<img src="/files/photo.jpg" width="0" height="0"/></p>'
     )
     assert process_pictures(html) == html
-    # a picture from the editor is sized by the picture itself, whatever its attributes say
+    # Trix attributes describe the source, not the displayed size.
     out = process_pictures(editor_figure("photo.jpg", (2400, 1800)).replace('width="2400"', 'width="1..5"'))
     assert 'width="480" height="360"' in out
 
@@ -228,7 +223,6 @@ def test_missing_preview_is_made_again(media_root):
     (media_root / "nahledy/photo.jpg-200x150.jpg").unlink()
     assert process_pictures(html) == html
     assert (media_root / "nahledy/photo.jpg-200x150.jpg").exists()
-    # an old preview, named without the extension, comes back under the new name
     put_picture("pejsek/p.jpg", (2322, 4128))
     old = '<a href="/files/pejsek/p.jpg"><img alt="" height="267" src="/files/nahledy/pejsek/p-300x533.jpg" width="150"/></a>'
     assert 'src="/files/nahledy/pejsek/p.jpg-300x533.jpg"' in process_pictures(old)
@@ -238,17 +232,14 @@ def test_preview_follows_a_new_size(media_root):
     put_picture("photo.jpg", (2400, 1800))
     small = process_pictures('<p><img src="/files/photo.jpg" width="100"/></p>')
     assert 'src="/files/nahledy/photo.jpg-200x150.jpg"' in small
-    # the author makes it bigger in the HTML; the preview is made again from the original
     bigger = process_pictures(small.replace('width="100" height="75"', 'width="500" height="375"'))
     assert 'src="/files/nahledy/photo.jpg-1000x750.jpg"' in bigger
     assert process_pictures(bigger) == bigger
-    # shown at 1000 px, the 2400 px original needs no preview any more
     big = process_pictures(bigger.replace('width="500" height="375"', 'width="1000" height="750"'))
     assert 'src="/files/photo.jpg"' in big
 
 
 def test_old_previews_keep_their_names(media_root):
-    """The previews made 2026-10-13 are named without the source's extension."""
     put_picture("pejsek/p.jpg", (2322, 4128))
     put_picture("nahledy/pejsek/p-300x533.jpg", (300, 533))
     html = '<a href="/files/pejsek/p.jpg"><img alt="" height="267" src="/files/nahledy/pejsek/p-300x533.jpg" width="150"/></a>'
@@ -276,7 +267,7 @@ def test_attachment_json_keeps_only_safe_keys():
         "&quot;href&quot;:&quot;/files/prose/a.png&quot;,&quot;width&quot;:300}"
     )
     out = clean_editor_html(f'<figure data-trix-attachment="{data}" class="attachment"></figure>')
-    # Trix would render "content" as HTML when the post is opened in the editor
+    # Trix renders attachment content as HTML.
     assert "content&quot;" not in out and "onerror" not in out and "javascript" not in out
     assert "&quot;href&quot;:&quot;/files/prose/a.png&quot;" in out and "&quot;width&quot;:300" in out
 

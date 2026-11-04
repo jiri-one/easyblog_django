@@ -1,11 +1,9 @@
 from django.test import TestCase
 
-# from django.db.models.query import QuerySet
 from jiri_one.models import Author, Post
 
 
 def create_post(title_cze: str, content_cze: str) -> Post:
-    """Create a post with the given `post_title` and `post_content`."""
     author, _ = Author.objects.get_or_create(
         nick="Test",
         defaults={"nick": "Test", "first_name": "Test", "last_name": "Test"},
@@ -17,7 +15,6 @@ def create_post(title_cze: str, content_cze: str) -> Post:
 
 class PostModelTests(TestCase):
     def test_post_is_displayed(self):
-        """Post is displayed on the index page."""
         post = create_post(title_cze="Test", content_cze="Test content.")
         assert isinstance(post, Post)
         response = self.client.get("/")

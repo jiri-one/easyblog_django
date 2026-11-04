@@ -10,8 +10,6 @@ from django.conf import settings
 from django.core.cache import cache
 from django.db.models import Count, QuerySet
 from graphene_django.utils.testing import graphql_query
-
-# internal imports
 from test_views import create_post
 
 from jiri_one.models import Comment, Post, Tag
@@ -19,7 +17,6 @@ from jiri_one.schema import get_expected_signature as get_signature
 
 
 def get_random_part_of_string(string: str) -> str:
-    """This function will return random part of string at minimum 3 chars length."""
     maximum_index = len(string)
     first = random.randrange(round(maximum_index / 2))
     second = random.randrange(first + 3, maximum_index)
@@ -91,14 +88,9 @@ class CommentMutationData:
         )
 
 
-# PyTest fixtures
-
-
-# PyTest fixtures
 @pytest.fixture
 def cmd(monkeypatch):
     cmd = CommentMutationData()
-    # we need to mock FLUTTER frontend keys
     monkeypatch.setattr(settings, "FLUTTER_API_KEY", cmd.api_key)
     monkeypatch.setattr(settings, "FLUTTER_API_SECRET", cmd.api_secret)
     return cmd
@@ -114,10 +106,10 @@ def client_query(client):
 
 @pytest.fixture(autouse=True)
 def clear_cache():
-    """Clear cache before each test"""
+    """Rate-limit state must not leak between tests."""
     cache.clear()
     yield
-    cache.clear()  # clear after test too
+    cache.clear()
 
 
 @pytest.fixture
@@ -321,7 +313,7 @@ def test_search_posts_by_graphql_query(client_query, create_random_posts):
 
         assert response_content is not None and "data" in response_content
         graphql_posts = response_content["data"]["postsBySearch"]
-        # I shouldn't do to compare directly graphql_posts with post because there can be more posts witch searched text in graphql_posts (they can contain same text). It is low probability, but it is possible
+        # Other random posts can match the same substring.
         assert post in graphql_posts
 
 
@@ -358,10 +350,8 @@ def test_comments_by_post_id_graphql_query(client_query, create_random_posts):
     posts, _ = create_random_posts
     post = random.choice(posts)
     [create_random_comment(post) for _ in range(3)]
-    # comment of another post must not be returned
     other_post = create_post(title_cze="Other post", content_cze="Other content.")
     create_random_comment(other_post)
-    # all comments of the post (also from the fixture), in the order they were written
     comments = Comment.objects.filter(post=post).order_by("id")
     response_content = client_query(
         """
@@ -404,14 +394,13 @@ def test_comments_by_post_id_graphql_query_missing_post(client_query, caplog):
 
 @pytest.mark.django_db
 def test_add_comment_with_graphql(
-    cmd,  # CommentMutationData instance and api_key and api_secret env mock
+    cmd,
     client_query,
     create_random_posts,
     caplog,
 ):
-    # Use the first post from the fixture
     posts, _ = create_random_posts
-    first_post = posts.last()  # first like with id 1, like the oldest
+    first_post = posts.last()  # The fixture orders newest first.
     comment_count = first_post.comments_count
     assert Comment.objects.filter(post=first_post).count() == comment_count
 
@@ -500,7 +489,7 @@ test_data: list[tuple[str, Any, str, str | None]] = [
     ],
 )
 def test_add_comment_with_graphql_content_error(
-    cmd,  # CommentMutationData instance and api_key and api_secret env mock
+    cmd,
     client_query,
     create_random_posts,
     attr,
@@ -509,9 +498,8 @@ def test_add_comment_with_graphql_content_error(
     expected_log,
     caplog,
 ):
-    # there is the part, where PyTest use our parameters for test variants
     setattr(cmd, attr, value)
-    cmd.refresh_signature()  # we need to build new signature after change of atribute
+    cmd.refresh_signature()  # Keep signatures valid so input validation is reached.
 
     if expected_log is not None:
         with caplog.at_level(logging.WARNING, logger="jiri_one"):
@@ -532,13 +520,13 @@ def test_add_comment_with_graphql_content_error(
 
 @pytest.mark.django_db
 def test_add_comment_with_graphql_many_comments_error(
-    cmd,  # CommentMutationData instance and api_key and api_secret env mock
+    cmd,
     client_query,
     create_random_posts,
     caplog,
 ):
     posts, _ = create_random_posts
-    first_post = posts.last()  # first like with id 1, like the oldest
+    first_post = posts.last()  # The fixture orders newest first.
     comment_count = first_post.comments_count
 
     for i in range(1, 14):

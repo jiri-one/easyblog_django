@@ -7,10 +7,8 @@ from zoneinfo import ZoneInfo
 from rethinkdb import RethinkDB
 
 
-# timezone settings
 europe_prague = ZoneInfo("Europe/Prague")
 
-# RethinkDB settings
 db_name = "blog_jirione"
 r = RethinkDB()
 rethinkdb_ip = "localhost"
@@ -41,8 +39,6 @@ def migrate_db_from_rethinkdb_to_django():
     with django_context():
         from jiri_one.models import Post, Tag, Author
 
-        # Post.objects.all().delete()
-        # Tag.objects.all().delete()
         for post in posts.order_by(r.asc("when")).run(conn):
             dict_row = {}
             dict_row["title_cze"] = post["header"]["cze"]
@@ -50,7 +46,6 @@ def migrate_db_from_rethinkdb_to_django():
             dict_row["pub_time"] = datetime.strptime(
                 post["when"], "%Y-%m-%d %H:%M:%S"
             ).astimezone(europe_prague)
-            # dict_row["mod_time"] = ...
             dict_row["author"], _ = Author.objects.get_or_create(
                 nick="Jiří",
                 defaults={"nick": "Jiří", "first_name": "Jiří", "last_name": "Němec"},
