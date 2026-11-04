@@ -3,6 +3,8 @@
 
 {% block content %}
 
+<p class="feed-subscription"><a href="{% url 'jiri_one:rss' %}">Odebírat nové zápisky přes RSS</a></p>
+
 {% if tag %}
      <b>Příspěvky z tagu "{{ tag }}":</b><br><br>
 {% elif searched_word %}

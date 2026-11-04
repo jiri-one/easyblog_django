@@ -60,6 +60,12 @@ pyright
 The database role must be allowed to create the test database. CI runs pytest,
 Ruff and Pyright with Python 3.13 and PostgreSQL 18.
 
+## RSS
+
+Subscribe at `/rss/`, also linked above the post list. The RSS 2.0 feed uses
+Django's built-in syndication framework and includes the latest 20 posts with
+short excerpts and links to the full articles.
+
 ## Comment protection
 
 Comments use CSRF protection, server-side field limits, a hidden spam trap and a

@@ -210,6 +210,12 @@ a:hover { color: var(--accent); }
   text-align: right;
 }
 
+.feed-subscription {
+  margin: 0 0 1em;
+  text-align: right;
+  font-size: 0.8em;
+}
+
 #middle img, #middle video {
   max-width: 100%;
   height: auto;
