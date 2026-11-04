@@ -198,6 +198,20 @@ LOGGING = {
 FLUTTER_API_KEY = os.environ.get("FLUTTER_API_KEY")
 FLUTTER_API_SECRET = os.environ.get("FLUTTER_API_SECRET")
 
+TURNSTILE_SITE_KEY = os.getenv("TURNSTILE_SITE_KEY", "").strip()
+TURNSTILE_SECRET_KEY = os.getenv("TURNSTILE_SECRET_KEY", "").strip()
+TURNSTILE_SECRET_KEY_FILE = os.getenv("TURNSTILE_SECRET_KEY_FILE", "").strip()
+if TURNSTILE_SECRET_KEY_FILE and not TURNSTILE_SECRET_KEY:
+    try:
+        TURNSTILE_SECRET_KEY = Path(TURNSTILE_SECRET_KEY_FILE).read_text().strip()
+    except (OSError, UnicodeError):
+        TURNSTILE_SECRET_KEY = ""
+TURNSTILE_HOSTNAMES = [
+    hostname.strip().lower().rstrip(".")
+    for hostname in os.getenv("TURNSTILE_HOSTNAMES", "jiri.one,www.jiri.one").split(",")
+    if hostname.strip()
+]
+
 CACHES = {
     "default": {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",

@@ -2,6 +2,8 @@ __pycache__
 venv*
 secret_key.txt
 .env
+.ai/
+private/
 build/
 *errors.log
 */errors.log

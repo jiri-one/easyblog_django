@@ -6,8 +6,10 @@ from subprocess import Popen
 from uuid import uuid4
 
 import httpx
+from asgiref.sync import sync_to_async
 from django.conf import settings
 from django.contrib.admin.views.decorators import staff_member_required
+from django.core.exceptions import ValidationError
 from django.core.files.base import ContentFile
 from django.core.files.storage import default_storage
 from django.core.paginator import Paginator
@@ -27,6 +29,15 @@ from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
+from jiri_one.antispam import (
+    TURNSTILE_ACTION,
+    TurnstileUnavailableError,
+    comment_rate_limited,
+    get_client_ip,
+    turnstile_enabled,
+    verify_turnstile,
+)
+from jiri_one.forms import CommentForm
 from jiri_one.models import Comment, Post, Tag
 from jiri_one.pictures import UPLOAD_MAX_BYTES, PictureRefusedError, prepare_upload
 
@@ -49,41 +60,65 @@ async def get_all_html_tags():
 class PostView(View):
     template_name = "post.html"
 
+    async def render_post(self, request, post, form, status=200):
+        all_tags_html = await get_all_html_tags()
+        post.html_tags = await get_post_html_tags(Tag.objects.filter(post=post))
+        comments = [comment async for comment in Comment.objects.filter(post=post)]
+        enabled = turnstile_enabled()
+        response = render(
+            request,
+            self.template_name,
+            {
+                "post": post,
+                "comments": comments,
+                "all_tags": all_tags_html,
+                "comment_form": form,
+                "turnstile_site_key": settings.TURNSTILE_SITE_KEY if enabled else "",
+                "turnstile_action": TURNSTILE_ACTION,
+            },
+            status=status,
+        )
+        response["Cache-Control"] = "no-store"
+        return response
+
     async def get(self, request, url_cze, *args, **kwargs):
         try:
             post = await Post.objects.select_related("author").aget(url_cze=url_cze)
         except Post.DoesNotExist:
-            return HttpResponseServerError("This post does not exist.", status=404)
-        all_tags_html = await get_all_html_tags()
-        post.html_tags = await get_post_html_tags(Tag.objects.filter(post=post))
-        comments = [comment async for comment in Comment.objects.filter(post=post)]
-        return render(
-            request,
-            self.template_name,
-            {"post": post, "comments": comments, "all_tags": all_tags_html},
-        )
+            return HttpResponse("Tento článek neexistuje.", status=404)
+        return await self.render_post(request, post, CommentForm())
 
     async def post(self, request, url_cze, *args, **kwargs):
         try:
-            five = int(request.POST.get("antispam"))
-            if five != 5:
-                raise ValueError
-        except ValueError:
-            return HttpResponseForbidden("Musíte správně vyplnit pole Antispam!")
-
-        try:
             post = await Post.objects.select_related("author").aget(url_cze=url_cze)
         except Post.DoesNotExist:
-            return HttpResponseServerError(
-                "You are trying to send comment for non existent Post.", status=404
-            )
-        header = request.POST.get("comment_header")
-        nick = request.POST.get("comment_nick")
-        content = request.POST.get("comment_content")
+            return HttpResponse("Tento článek neexistuje.", status=404)
+
+        form = CommentForm(request.POST)
+        if await sync_to_async(comment_rate_limited)(get_client_ip(request)):
+            form.add_error(None, "Příliš mnoho pokusů o komentář. Zkuste to znovu za hodinu.")
+            response = await self.render_post(request, post, form, status=429)
+            response["Retry-After"] = "3600"
+            return response
+
+        if not form.is_valid():
+            return await self.render_post(request, post, form, status=400)
+
+        if turnstile_enabled():
+            try:
+                await verify_turnstile(request.POST.get("cf-turnstile-response", ""))
+            except ValidationError as error:
+                form.add_error(None, error)
+                status = 503 if isinstance(error, TurnstileUnavailableError) else 400
+                return await self.render_post(request, post, form, status=status)
+
         await Comment.objects.acreate(
-            post=post, title=header, nick=nick, content=content
+            post=post,
+            title=form.cleaned_data["comment_header"],
+            nick=form.cleaned_data["comment_nick"],
+            content=form.cleaned_data["comment_content"],
         )
-        return redirect(request.path)
+        return redirect(request.path + "#komentare")
 
 
 class IndexView(View):

@@ -371,6 +371,24 @@ header::after {
   padding: 20px;
 }
 
+.comment_form .errorlist {
+  border-left: 3px solid currentColor;
+  padding: 5px 10px;
+  margin: 5px 0;
+}
+
+#comment-verification-status {
+  margin: 10px 0;
+}
+
+#comment-verification-retry {
+  color: var(--fg);
+  background-color: var(--soft-bg);
+  border: 1px solid var(--line);
+  padding: 7px 10px;
+  cursor: pointer;
+}
+
 @media (min-width: 720px) {
   .container {
     display: grid;

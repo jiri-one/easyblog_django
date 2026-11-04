@@ -1,6 +1,8 @@
 from bs4 import BeautifulSoup
 from django import forms
 
+from jiri_one.antispam import turnstile_enabled
+
 from .models import Author, Post
 
 
@@ -36,3 +38,30 @@ class PostAdminForm(forms.ModelForm):
                     code="ambiguous_author",
                 ) from error
         return cleaned_data
+
+
+class CommentForm(forms.Form):
+    comment_header = forms.CharField(label="Nadpis", max_length=100)
+    comment_nick = forms.CharField(label="Přezdívka", max_length=20)
+    comment_content = forms.CharField(
+        label="Text komentáře",
+        max_length=2000,
+        widget=forms.Textarea(attrs={"rows": 8}),
+    )
+    antispam = forms.IntegerField(
+        label="Antispam: napište číslem pětku", min_value=5, max_value=5
+    )
+    website = forms.CharField(
+        required=False,
+        widget=forms.TextInput(attrs={"autocomplete": "off", "tabindex": "-1"}),
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if turnstile_enabled():
+            del self.fields["antispam"]
+
+    def clean_website(self):
+        if self.cleaned_data["website"]:
+            raise forms.ValidationError("Odeslání komentáře se nezdařilo.")
+        return ""

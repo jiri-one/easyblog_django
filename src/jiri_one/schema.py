@@ -3,13 +3,22 @@ import hmac
 from logging import getLogger
 
 import graphene
+from asgiref.sync import async_to_sync
 from django.conf import settings
-from django.core.cache import cache
+from django.core.exceptions import ValidationError
 from django.db.models import Count, Q
 from django.utils import timezone
 from graphene_django import DjangoObjectType
 from graphql import GraphQLError
 
+from jiri_one.antispam import (
+    comment_rate_limited,
+    turnstile_enabled,
+    verify_turnstile,
+)
+from jiri_one.antispam import (
+    get_client_ip as request_client_ip,
+)
 from jiri_one.models import Comment, Post, Tag
 
 logger = getLogger("jiri_one")
@@ -21,24 +30,16 @@ get_offset = lambda page: (page - 1) * POSTS_ON_PAGE
 def get_client_ip(info) -> str:
     request = info.context
     if request and hasattr(request, "META"):
-        x_forwarded_for = request.META.get("HTTP_X_FORWARDED_FOR")
-        if x_forwarded_for:
-            return x_forwarded_for.split(",")[0].strip()
-        return request.META.get("REMOTE_ADDR", "unknown")
+        return request_client_ip(request)
 
     logger.error("We were not able to determine IP adres")
     return "NOT_AVAILABLE"
 
 
 def check_comment_rate_limit(ip_address: str) -> None:
-    cache_key = f"comment_rate_{ip_address}"
-    requests = cache.get(cache_key, 1)
-
-    if requests > 12:
+    if comment_rate_limited(ip_address):
         logger.warning(f"Comment rate limit exceeded for IP {ip_address}")
         raise GraphQLError("Too many comments. Please try again in an hour.")
-
-    cache.set(cache_key, requests + 1, 3600)
 
 
 def get_expected_signature(
@@ -186,13 +187,15 @@ class CreateComment(graphene.Mutation):
         api_key = graphene.String(required=True)
         timestamp = graphene.String(required=True)
         signature = graphene.String(required=True)
+        turnstile_token = graphene.String()
 
     comment = graphene.Field(lambda: CommentType)
     success = graphene.Boolean()
     message = graphene.String()
 
     def mutate(
-        self, info, post_id, title, content, nick, api_key, timestamp, signature
+        self, info, post_id, title, content, nick, api_key, timestamp, signature,
+        turnstile_token=None,
     ):
         if api_key != settings.FLUTTER_API_KEY:
             logger.warning(f"Invalid API key from IP {get_client_ip(info)}")
@@ -219,7 +222,7 @@ class CreateComment(graphene.Mutation):
 
         if not title.strip():
             raise GraphQLError("Title cannot be empty.")
-        if len(title.strip()) > 200:
+        if len(title.strip()) > 100:
             raise GraphQLError("Title is too long.")
 
         if not content.strip():
@@ -229,7 +232,7 @@ class CreateComment(graphene.Mutation):
 
         if not nick.strip():
             raise GraphQLError("Nick cannot be empty.")
-        if len(nick.strip()) > 50:
+        if len(nick.strip()) > 20:
             raise GraphQLError("Nick is too long.")
 
         try:
@@ -239,6 +242,12 @@ class CreateComment(graphene.Mutation):
                 f"Failed to create comment for Post ID {post_id}, post doesn't exist."
             )
             raise GraphQLError("Failed to create comment. Please try again.") from exc
+        if turnstile_enabled():
+            try:
+                async_to_sync(verify_turnstile)(turnstile_token or "")
+            except ValidationError as error:
+                raise GraphQLError(" ".join(error.messages)) from None
+
         try:
             comment = Comment.objects.create(
                 post=post,

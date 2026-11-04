@@ -60,6 +60,49 @@ pyright
 The database role must be allowed to create the test database. CI runs pytest,
 Ruff and Pyright with Python 3.13 and PostgreSQL 18.
 
+## Comment protection
+
+Comments use CSRF protection, server-side field limits, a hidden spam trap and a
+limit of 12 attempts per IP per hour. The signed GraphQL mutation retains its API
+key, HMAC signature and five-minute timestamp window, and shares the comment rate
+limit. The current cache is per process; use a shared Django cache before running
+multiple application processes. The reverse proxy must overwrite forwarded IP
+headers with the trusted client address, as configured in `m1s-hosting`.
+
+For stronger bot protection, create a free Cloudflare Turnstile **Managed** widget
+restricted to `jiri.one` (and `www.jiri.one` if used), then configure the application:
+
+```sh
+export TURNSTILE_SITE_KEY='your-widget-site-key'
+export TURNSTILE_SECRET_KEY_FILE='/run/secrets/easyblog-turnstile'
+export TURNSTILE_HOSTNAMES='jiri.one,www.jiri.one'
+```
+
+Mount the secret file so the application user can read it. `TURNSTILE_SECRET_KEY`
+is an alternative to the file. Keep real keys outside Git, logs and image builds.
+Configure production secrets and environment in `m1s-hosting`, then restart the
+blog container. Run `manage.py check --deploy` to check activation. Both keys and
+a nonempty hostname list are required; incomplete configuration keeps the legacy
+question (“enter five”) active and emits a Django check warning. Public test keys
+are refused when `DEBUG=False` and must never be used for production protection.
+
+With Turnstile active, the question disappears. Verification runs in the background
+and displays a widget only when interaction is needed. Every submission is checked
+server-side for success, allowed hostname and action `comment`. Tokens expire in
+five minutes and are single-use; expired widgets refresh automatically. Verification
+errors keep the draft in the form, and service failures reject submission temporarily
+instead of accepting unverified comments. JavaScript and access to
+`challenges.cloudflare.com` are required.
+
+When active, GraphQL `createComment` also requires the optional schema argument
+`turnstileToken`, obtained from the same widget with action `comment`. API clients
+must support this before production activation; API credentials alone do not bypass
+the bot check. Existing API clients remain compatible while Turnstile is inactive.
+
+See Cloudflare's [server validation](https://developers.cloudflare.com/turnstile/get-started/server-side-validation/),
+[widget configuration](https://developers.cloudflare.com/turnstile/get-started/client-side-rendering/widget-configurations/)
+and [local test keys](https://developers.cloudflare.com/turnstile/troubleshooting/testing/).
+
 ## Deployment
 
 After successful tests on `main`, GitHub Actions builds the ARM64 image from

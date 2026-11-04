@@ -455,11 +455,11 @@ test_data: list[tuple[str, Any, str, str | None]] = [
         "Failed to create comment for Post ID 9999, post doesn't exist.",
     ),
     ("title", "", "Title cannot be empty.", None),
-    ("title", 201 * "X", "Title is too long.", None),
+    ("title", 101 * "X", "Title is too long.", None),
     ("content", "", "Content cannot be empty.", None),
     ("content", 2001 * "X", "Content is too long.", None),
     ("nick", "", "Nick cannot be empty.", None),
-    ("nick", 51 * "X", "Nick is too long.", None),
+    ("nick", 21 * "X", "Nick is too long.", None),
     ("api_key", "wrong_api_key", "Unauthorized access.", "Invalid API key from IP"),
     ("timestamp", "bad_timestamp", "Invalid timestamp.", None),
     (

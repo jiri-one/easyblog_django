@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load custom_template_filters %}
+{% load static %}
 
 {% block content %}
 <div class="titulek">{{ post.title_cze }}</div>
@@ -8,8 +9,9 @@
 {{ post.content_cze|safe }}<br>
 <div class="postend">• • •</div>
 
+<div id="komentare">
 {% if comments %}
-	<div id="komentare"><div class="comment_title">Komentáře:</div></div>
+	<div class="comment_title">Komentáře:</div>
 	{% for comment in comments %}
 		<div class="comment_header">
 		<b>{{ comment.title }}</b>
@@ -19,24 +21,38 @@
 		{{ comment.content }}<br><br>
 	{% endfor %}
 {% endif %}
+</div>
 <hr>
-<div class="comment_title">Nový komentář:</div>
+<div class="comment_title" id="novy-komentar">Nový komentář:</div>
 <div class="comment_form">
-<form method="post" action="" accept-charset="UTF-8">
+<form method="post" action="#novy-komentar" accept-charset="UTF-8" id="comment-form">
 	{% csrf_token %}
-	<label for="comment_header">Nadpis:</label><br>
-	<input type="text" required="required" name="comment_header" placeholder="Nadpis komentáře.."><br>
-
-	<label for="comment_nick">Nick:</label><br>
-	<input type="text" required="required" name="comment_nick" placeholder="Tvoje přezdívka.."><br>
-	
-	<label for="antispam">Antispam:</label><br>
-	<input type="text" required="required" name="antispam" placeholder="Napiš číslem pětku."><br>
-
-	<label for="comment_content">Text komentáře:</label><br>
-	<textarea name="comment_content" required="required" placeholder="Napiš něco.." style="height:200px"></textarea><br>
-
+	<div role="alert">{{ comment_form.non_field_errors }}</div>
+	{{ comment_form.comment_header.errors }}
+	{{ comment_form.comment_header.label_tag }}<br>
+	{{ comment_form.comment_header }}<br>
+	{{ comment_form.comment_nick.errors }}
+	{{ comment_form.comment_nick.label_tag }}<br>
+	{{ comment_form.comment_nick }}<br>
+	{{ comment_form.comment_content.errors }}
+	{{ comment_form.comment_content.label_tag }}<br>
+	{{ comment_form.comment_content }}<br>
+	<div hidden aria-hidden="true">{{ comment_form.website }}</div>
+	<div role="alert">{{ comment_form.website.errors }}</div>
+	{% if turnstile_site_key %}
+		<div id="comment-turnstile" data-sitekey="{{ turnstile_site_key }}" data-action="{{ turnstile_action }}"></div>
+		<p id="comment-verification-status" role="status" aria-live="polite">Probíhá automatické ověření proti spamu…</p>
+		<button id="comment-verification-retry" type="button" hidden>Zkusit ověření znovu</button>
+		<noscript><p>Pro ověření proti spamu a odeslání komentáře prosím povolte JavaScript.</p></noscript>
+	{% else %}
+		{{ comment_form.antispam.errors }}
+		{{ comment_form.antispam.label_tag }}<br>
+		{{ comment_form.antispam }}<br>
+	{% endif %}
 	<input type="submit" value="Odeslat">
 </form>
 </div>
+{% if turnstile_site_key %}
+<script src="{% static 'js/comments.js' %}" defer></script>
+{% endif %}
 {% endblock %}
