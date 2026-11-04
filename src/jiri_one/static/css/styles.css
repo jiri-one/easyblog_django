@@ -85,6 +85,17 @@ p {
   margin-right: 0;
 }
 
+/* The page reset hides list markers and removes their indentation. */
+#middle ol, #middle ul {
+  list-style: revert;
+  margin-block: 1em;
+  padding-inline-start: 2em;
+}
+
+#middle li > ol, #middle li > ul {
+  margin-block: 0;
+}
+
 dl {
   width: 100%;
   overflow: hidden;

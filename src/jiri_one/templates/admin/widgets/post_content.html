@@ -1,0 +1,4 @@
+<div class="django-prose-editor-container">
+  <input id="{{ widget.attrs.id }}_input" name="{{ widget.name }}" type="hidden"{% if widget.value != None %} value="{{ widget.value }}"{% endif %}>
+  <trix-editor input="{{ widget.attrs.id }}_input" class="django-prose-editor trix-content" data-upload-attachment-url="{% url 'prose_upload_attachment' %}"{% include "django/forms/widgets/attrs.html" %}></trix-editor>
+</div>

@@ -15,6 +15,8 @@ from pathlib import Path
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
+MEDIA_URL = os.getenv("MEDIA_URL", "/files/")
+MEDIA_ROOT = os.getenv("MEDIA_ROOT", BASE_DIR / "files")
 
 ALLOWED_HOSTS = ["127.0.0.1"]
 
@@ -107,7 +109,6 @@ if SYSTEM_ENV == "PRODUCTION":  # settings for production server
     }
     # where to save uploaded files
     MEDIA_ROOT = os.getenv("MEDIA_ROOT", "/srv/http/virtual/jiri.one/files")
-    MEDIA_URL = os.getenv("MEDIA_URL", "/media/")
 
 elif SYSTEM_ENV == "GITHUB_WORKFLOW":  # settings for github actions
     DEBUG = True
@@ -137,9 +138,6 @@ else:  # settings for local development
             "PORT": "5432",
         }
     }
-    # settings where to save attachments
-    MEDIA_ROOT = os.getenv("MEDIA_ROOT", BASE_DIR / "files")
-    MEDIA_URL = os.getenv("MEDIA_URL", "/files/")
 
 
 # Password validation

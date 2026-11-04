@@ -1,0 +1,7 @@
+.ai/
+private/
+.git/
+venv/
+.venv/
+**/__pycache__/
+.pytest_cache/

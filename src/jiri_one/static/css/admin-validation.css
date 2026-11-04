@@ -1,0 +1,35 @@
+#content .form-row.required-empty,
+#content .form-row.errors,
+#content .form-row .errors {
+  border: 3px solid #000;
+  background: #fff;
+  color: #000;
+}
+
+#content .required-empty label,
+#content .errors label,
+#content .errornote,
+#content .errorlist,
+#content .errorlist li {
+  color: #000;
+  background: #fff;
+  font-weight: 700;
+}
+
+#content .errornote,
+#content .errorlist {
+  border: 3px solid #000;
+  padding: 8px;
+}
+
+#content .required-empty .help,
+#content .errors .help {
+  color: #000;
+}
+
+#content .required-empty :is(input:not([type="hidden"]), select, textarea, trix-editor),
+#content .errors :is(input:not([type="hidden"]), select, textarea, trix-editor) {
+  border: 3px solid #000;
+  background: #fff;
+  color: #000;
+}
