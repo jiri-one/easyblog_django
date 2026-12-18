@@ -1,7 +1,7 @@
 import logging
 import random
 import string
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timedelta
 from typing import Any
 
@@ -40,8 +40,8 @@ class CommentMutationData:
     title: str = "TITLE"
     content: str = "CONTENT"
     nick: str = "NICK"
-    timestamp: str = str(int(datetime.now().timestamp()))
-    signature: str = get_signature(api_secret, post_id, title, content, nick, timestamp)
+    timestamp: str = field(default_factory=lambda: str(int(datetime.now().timestamp())))
+    signature: str = ""
     query_text = """
             mutation CreateComment(
                     $post_id: Int!,
@@ -76,6 +76,9 @@ class CommentMutationData:
                 }
             }
         """
+
+    def __post_init__(self):
+        self.refresh_signature()
 
     def refresh_signature(self):
         self.signature = get_signature(
