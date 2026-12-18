@@ -118,7 +118,7 @@ After successful tests on `main`, GitHub Actions builds the ARM64 image from
 `ghcr.io/jiri-one/easyblog_django:latest`. The M1S runs it with rootless Podman and
 Quadlet, updated nightly by `podman auto-update`.
 
-The container runs migrations and `collectstatic` before starting Daphne.
+The container runs migrations and `collectstatic` before starting Uvicorn.
 PostgreSQL, mounted secrets, media/static volumes and proxy configuration are
 maintained in the `m1s-hosting` repository. To build the production image locally:
 

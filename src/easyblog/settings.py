@@ -8,7 +8,6 @@ MEDIA_ROOT = os.getenv("MEDIA_ROOT", BASE_DIR / "files")
 ALLOWED_HOSTS = ["127.0.0.1"]
 
 INSTALLED_APPS = [
-    "daphne",
     "jiri_one.apps.JiriOneConfig",
     "django.contrib.admin",
     "django.contrib.auth",

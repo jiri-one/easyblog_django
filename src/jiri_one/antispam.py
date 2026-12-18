@@ -40,7 +40,7 @@ def turnstile_enabled() -> bool:
 
 
 def get_client_ip(request) -> str:
-    # Daphne receives the address normalized by the trusted reverse proxy.
+    # Caddy must overwrite X-Forwarded-For to prevent IP spoofing.
     return request.META.get("REMOTE_ADDR", "unknown")
 
 

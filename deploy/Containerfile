@@ -38,4 +38,7 @@ ENV PATH=/venv/bin:/usr/bin:/bin \
     PGSERVICEFILE=/code/deploy/pg_service.conf
 EXPOSE 8000
 ENTRYPOINT ["/venv/bin/python", "/code/deploy/entrypoint.py"]
-CMD ["daphne", "--bind", "0.0.0.0", "--port", "8000", "--proxy-headers", "easyblog.asgi:application"]
+# Let Caddy's two-minute idle timeout expire first to avoid 502s on POSTs.
+CMD ["uvicorn", "--host", "0.0.0.0", "--port", "8000", \
+     "--proxy-headers", "--forwarded-allow-ips", "*", \
+     "--timeout-keep-alive", "300", "--lifespan", "off", "easyblog.asgi:application"]
