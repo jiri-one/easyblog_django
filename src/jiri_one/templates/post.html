@@ -2,6 +2,15 @@
 {% load custom_template_filters %}
 {% load static %}
 
+{% block title %}{{ post.title_cze }} – Jiřího blog{% endblock %}
+
+{% block preview %}
+	<meta name="description" content="{{ description }}">
+	<meta property="og:type" content="article">
+	<meta property="og:title" content="{{ post.title_cze }}">
+	<meta property="og:description" content="{{ description }}">
+{% endblock %}
+
 {% block content %}
 <div class="titulek">{{ post.title_cze }}</div>
 <div class="meta"><div class="zarazen_do">Tagy: {{ post.html_tags|safe }} — {{ post.author }}, {{ post.pub_time|date }} @ {{ post.pub_time|time:"H:i" }}

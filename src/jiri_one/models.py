@@ -1,8 +1,9 @@
+from bs4 import BeautifulSoup
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import Max
 from django.utils import timezone
-from django.utils.text import slugify
+from django.utils.text import Truncator, slugify
 
 from jiri_one.fields import PostContentField
 
@@ -70,6 +71,10 @@ class Post(models.Model):
         if self.title_eng is not None:
             self.url_eng = slugify(self.title_eng)
         super().save(*args, **kwargs)
+
+    def excerpt(self, words: int) -> str:
+        text = BeautifulSoup(self.content_cze, "html.parser").get_text(" ", strip=True)
+        return Truncator(text).words(words)
 
     def __str__(self):
         return self.title_cze

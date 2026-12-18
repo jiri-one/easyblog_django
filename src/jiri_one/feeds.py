@@ -1,8 +1,6 @@
-from bs4 import BeautifulSoup
 from django.contrib.syndication.views import Feed
 from django.urls import reverse
 from django.utils.html import escape
-from django.utils.text import Truncator
 
 from jiri_one.models import Post
 
@@ -17,8 +15,7 @@ class LatestPostsFeed(Feed):
         return Post.objects.order_by("-pub_time", "-pk")[:20]
 
     def item_description(self, item: Post):
-        text = BeautifulSoup(item.content_cze, "html.parser").get_text(" ", strip=True)
-        return escape(Truncator(text).words(60))
+        return escape(item.excerpt(60))
 
     def item_link(self, item: Post):
         return reverse("jiri_one:post", args=[item.url_cze])

@@ -70,6 +70,7 @@ class PostView(View):
             self.template_name,
             {
                 "post": post,
+                "description": post.excerpt(30),
                 "comments": comments,
                 "all_tags": all_tags_html,
                 "comment_form": form,

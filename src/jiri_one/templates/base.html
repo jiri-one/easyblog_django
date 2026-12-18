@@ -2,11 +2,24 @@
 <!DOCTYPE html>
 <html lang="cs">
 <head>
-	<title>Jiřího blog</title>
+	<title>{% block title %}Jiřího blog{% endblock %}</title>
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
 	<meta http-equiv="content-type" content="text/html; charset=UTF-8">
+	{% block preview %}
 	<meta name="description" content="Osobní blog o knihách, Linuxu, programování a prostě o životě.">
+	<meta property="og:type" content="website">
+	<meta property="og:title" content="Jiřího blog">
+	<meta property="og:description" content="Osobní blog o knihách, Linuxu, programování a prostě o životě.">
+	{% endblock %}
+	<meta property="og:site_name" content="Jiřího blog">
+	<meta property="og:locale" content="cs_CZ">
+	<meta property="og:url" content="{{ request.scheme }}://{{ request.get_host }}{{ request.path }}">
+	<meta property="og:image" content="{{ request.scheme }}://{{ request.get_host }}{% static 'img/og-image.png' %}">
+	<meta property="og:image:width" content="1200">
+	<meta property="og:image:height" content="630">
+	<meta property="og:image:alt" content="Logo Jiřího blogu">
+	<meta name="twitter:card" content="summary">
 	<meta name="keywords" content="Linux, Python, programování, hry, seriály, filmy">
 	<meta name="author" content="Jiri One">
 	<link rel="alternate" type="application/rss+xml" title="Jiřího blog – RSS" href="{% url 'jiri_one:rss' %}">
