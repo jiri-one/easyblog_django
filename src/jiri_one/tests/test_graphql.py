@@ -464,7 +464,7 @@ test_data: list[tuple[str, Any, str, str | None]] = [
     ("timestamp", "bad_timestamp", "Invalid timestamp.", None),
     (
         "timestamp",
-        str(int((datetime.now() + timedelta(minutes=6)).timestamp())),
+        timedelta(minutes=6),
         "Request expired.",
         None,
     ),
@@ -498,6 +498,8 @@ def test_add_comment_with_graphql_content_error(
     expected_log,
     caplog,
 ):
+    if isinstance(value, timedelta):
+        value = str(int((datetime.now() + value).timestamp()))
     setattr(cmd, attr, value)
     cmd.refresh_signature()  # Keep signatures valid so input validation is reached.
 
