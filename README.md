@@ -8,7 +8,7 @@ using Trix or a raw HTML field.
 
 ## Local development
 
-Use Python 3.13 or newer and run commands from the repository root. Leave
+Use Python 3.13 or 3.14 and run commands from the repository root. Leave
 `SYSTEM_ENV` unset to use local settings.
 
 ```sh
@@ -24,8 +24,10 @@ existing key:
 python src/utils/new_secret_key.py
 ```
 
-Set the database credentials in the same shell. To run PostgreSQL with Podman
-Compose, keep port 5432 available:
+Set the database credentials in the same shell. To run PostgreSQL 18 with Podman
+Compose, keep local port 5432 available. To keep data from a different PostgreSQL
+major version, export it before changing the service image and restore it into
+the PostgreSQL 18 database.
 
 ```sh
 export DB_NAME=easyblog_django

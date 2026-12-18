@@ -1,27 +1,13 @@
 services:
 
   db:
-    image: postgres
+    image: docker.io/library/postgres:18
     restart: always
     shm_size: 128mb
     hostname: easyblog_django
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     environment:
       POSTGRES_PASSWORD: ${DB_PASS}
       POSTGRES_USER: ${DB_USER}
       POSTGRES_DB: ${DB_NAME}
-  web:
-    build: .
-    restart: always
-    command: python manage.py runserver 0.0.0.0:8000
-    volumes:
-      - .:/code
-    ports:
-      - "8000:8000"
-    environment:
-      - DB_NAME=${DB_NAME}
-      - DB_USER=${DB_USER}
-      - DB_PASSWORD=${DB_PASS}
-    depends_on:
-      - db
